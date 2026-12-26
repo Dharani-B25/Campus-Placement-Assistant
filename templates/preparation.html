@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block body %}
+<div class="page-heading"><div><span class="eyebrow">Practice workspace</span><h1>Placement preparation</h1></div></div>
+<div class="prep-tabs tabs">
+  <button class="tab active" data-tab="aptitude">Aptitude</button>
+  <button class="tab" data-tab="technical">Technical</button>
+  <button class="tab" data-tab="hr">HR interview</button>
+  <button class="tab" data-tab="mock">AI mock interview</button>
+</div>
+<section class="tab-page active" id="aptitude">
+  <h2>Aptitude practice</h2>
+  {% for q in questions %}
+  <article class="panel question"><span class="eyebrow">{{ q.category }}</span><h3>{{ q.question }}</h3>
+  {% for o in q.options %}<label class="option"><input type="radio" name="q{{q.id}}" value="{{o}}" data-answer="{{q.answer}}" data-explanation="{{q.explanation}}">{{o}}</label>{% endfor %}
+  <p class="answer-feedback" hidden></p></article>
+  {% endfor %}
+</section>
+<section class="tab-page" id="technical">
+  <h2>Technical preparation</h2>
+  <div class="card-grid">
+    {% for topic in ['Python','Java','C','C++','SQL','DBMS','Operating Systems','Computer Networks','Data Structures'] %}
+    <article class="panel"><h3>{{ topic }}</h3><p>Practice fundamentals, coding exercises and common interview questions.</p><button class="secondary mock-topic" data-topic="{{topic}}">Mock this topic</button></article>
+    {% endfor %}
+  </div>
+</section>
+<section class="tab-page" id="hr">
+  <h2>HR interview</h2>
+  <div class="card-grid">
+  {% for question in ['Tell me about yourself','What are your strengths and weaknesses?','What are your career goals?','Why should we hire you?','Why this company?'] %}
+  <article class="panel"><h3>{{ question }}</h3><p>Prepare a 60-second structured answer: situation, action and result.</p></article>
+  {% endfor %}
+  </div>
+</section>
+<section class="tab-page" id="mock">
+  <h2>AI mock interview</h2>
+  <div class="panel mock-panel">
+    <div class="row"><label>Topic<select id="mock-topic"><option>Python</option><option>SQL</option><option>HR</option><option>DSA</option></select></label><button id="mock-start" class="primary">Start interview</button></div>
+    <h3 id="mock-question">Start to receive a question.</h3>
+    <textarea id="mock-answer" rows="5" placeholder="Type your answer"></textarea>
+    <button id="mock-submit" class="primary">Evaluate answer</button>
+    <div id="mock-result" class="result-box" hidden></div>
+  </div>
+</section>
+<script>
+document.querySelectorAll('.prep-tabs .tab').forEach(tab=>tab.onclick=()=>{document.querySelectorAll('.prep-tabs .tab,.tab-page').forEach(x=>x.classList.remove('active'));tab.classList.add('active');document.querySelector('#'+tab.dataset.tab).classList.add('active')});
+document.querySelectorAll('.option input').forEach(input=>input.onchange=()=>{const feedback=input.closest('.question').querySelector('.answer-feedback');feedback.hidden=false;feedback.textContent=input.value===input.dataset.answer?'Correct. '+input.dataset.explanation:'Not quite. '+input.dataset.explanation});
+document.querySelectorAll('.mock-topic').forEach(button=>button.onclick=()=>{document.querySelector('#mock-topic').value=button.dataset.topic;if(document.querySelector('#mock-topic').value){document.querySelector('[data-tab="mock"]').click()}});
+document.querySelector('#mock-start').onclick=async()=>{const topic=document.querySelector('#mock-topic').value;const r=await fetch('/api/mock/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic})});const d=await r.json();document.querySelector('#mock-question').textContent=d.question};
+document.querySelector('#mock-submit').onclick=async()=>{const question=document.querySelector('#mock-question').textContent,answer=document.querySelector('#mock-answer').value;const r=await fetch('/api/mock/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,answer})});const d=await r.json();const box=document.querySelector('#mock-result');box.hidden=false;box.innerHTML=d.error?d.error:`<b>Score: ${d.score}/100</b><p>${d.feedback}</p>`};
+</script>
+{% endblock %}

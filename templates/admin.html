@@ -1,0 +1,90 @@
+{% extends "base.html" %}{% block body %}
+<div class="page-heading dashboard-hero"><div><span class="eyebrow">Placement office</span><h1>Administration</h1></div><div class="hero-art" aria-hidden="true"><i></i><i></i><i></i></div></div>
+<section class="stats">
+  {% for k,v in stats.items() %}<div><span>{{ k }}</span><b data-count="{{ v }}">{{ v }}</b></div>{% endfor %}
+</section>
+
+<div class="tabs">
+  <button class="tab active" data-tab="students">Students</button>
+  <button class="tab" data-tab="companies">Companies</button>
+  <button class="tab" data-tab="jobs">Job roles</button>
+  <button class="tab" data-tab="applications">Applications</button>
+  <button class="tab" data-tab="interviews">Interviews</button>
+</div>
+
+<section class="tab-page active" id="students">
+  <div class="section-heading"><h2>Registered students</h2><input id="student-search" placeholder="Search name or student ID"></div>
+  <div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Department</th><th>CGPA</th><th>Arrears</th><th>Skills</th><th></th></tr></thead><tbody>
+  {% for s in students %}<tr class="student-row"><td>{{ s.student_id or s.id }}</td><td><strong>{{ s.name }}</strong><br><span class="muted">{{ s.email }}</span></td><td>{{ s.department or 'Not set' }}</td><td>{{ s.cgpa }}</td><td>{{ s.arrears }}</td><td>{{ s.skills or 'Not set' }}</td><td></td></tr>{% endfor %}
+  </tbody></table></div>
+  <details class="add-panel"><summary>+ Add student</summary><form method="post" action="/admin/student" class="panel form-grid">
+    <input type="hidden" name="csrf" value="{{csrf}}">
+    <label>Name<input name="name" required></label><label>Student ID<input name="student_id" required></label>
+    <label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="password" minlength="6" required></label>
+    <label>Phone<input name="phone"></label><label>Department<input name="department"></label>
+    <label>CGPA<input type="number" step="0.01" min="0" max="10" name="cgpa" required></label>
+    <label>Arrears<input type="number" min="0" name="arrears" value="0" required></label>
+    <label>Graduation year<input type="number" name="graduation_year"></label><label>Skills<input name="skills"></label>
+    <button class="primary">Add student</button>
+  </form></details>
+</section>
+
+<section class="tab-page" id="companies">
+  <div class="section-heading"><h2>Registered companies</h2><input id="company-search" placeholder="Search company"></div>
+  <div class="card-grid">
+  {% for c in companies %}
+  <article class="panel company-card"><h3>{{ c.name }}</h3><p class="muted">{{ c.location or 'Location not set' }} · {{ c.industry or 'Industry not set' }}</p><p>{{ c.description or 'No description registered.' }}</p>{% if c.website %}<a href="{{ c.website }}" target="_blank">{{ c.website }}</a>{% endif %}</article>
+  {% else %}<p class="empty">No companies registered yet.</p>{% endfor %}
+  </div>
+  <details class="add-panel"><summary>+ Add company</summary><form method="post" action="/admin/company" class="panel form-grid">
+    <input type="hidden" name="csrf" value="{{csrf}}">
+    <label>Company ID<input name="company_id"></label><label>Company name<input name="name" required></label>
+    <label>Location<input name="location"></label><label>Industry<input name="industry"></label>
+    <label>Website<input name="website"></label><label>Description<textarea name="description"></textarea></label>
+    <button class="primary">Add company</button>
+  </form></details>
+</section>
+
+<section class="tab-page" id="jobs">
+  <div class="section-heading"><h2>Job roles</h2><input id="job-search" placeholder="Search role or company"></div>
+  <div class="table-wrap"><table><thead><tr><th>Company</th><th>Role</th><th>Package</th><th>Criteria</th><th>Deadline</th></tr></thead><tbody>
+  {% for j in jobs %}<tr class="job-row"><td>{{ j.company }}</td><td><strong>{{ j.role }}</strong></td><td>{{ j.package or 'Not set' }}</td><td>CGPA {{ j.min_cgpa }} · Arrears {{ j.max_arrears }}<br>{{ j.eligible_departments or 'All departments' }} · {{ j.required_skills or 'No listed skills' }}</td><td>{{ j.last_date }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <details class="add-panel"><summary>+ Add job role</summary><form method="post" action="/admin/job" class="panel form-grid">
+    <input type="hidden" name="csrf" value="{{csrf}}">
+    <label>Company<select name="company" required>{% for c in companies %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}</select></label><label>Role<input name="role" required></label>
+    <label>Package<input name="package"></label><label>Minimum CGPA<input type="number" step="0.1" min="0" max="10" name="min_cgpa" required></label>
+    <label>Maximum arrears<input type="number" min="0" name="max_arrears" required></label><label>Last date<input type="date" name="last_date" required></label>
+    <label>Eligible departments<input name="eligible_departments" placeholder="CSE,ECE,IT or All"></label><label>Required skills<input name="required_skills" placeholder="Python,SQL"></label>
+    <label>Graduation year<input type="number" name="graduation_year"></label><label>Job description<textarea name="description"></textarea></label>
+    <button class="primary">Add role</button>
+  </form></details>
+</section>
+
+<section class="tab-page" id="applications">
+  <div class="section-heading"><h2>Applications</h2></div>
+  {% for a in apps %}<article class="application-admin"><div><h3>{{ a.name }} · CGPA {{ a.cgpa }}</h3><p class="muted">{{ a.role }} at {{ a.company }}</p></div><form method="post" action="/admin/status/{{ a.id }}"><input type="hidden" name="csrf" value="{{csrf}}"><select name="status">{% for s in statuses %}<option {{ 'selected' if s==a.status }}>{{ s }}</option>{% endfor %}</select><button class="secondary">Update</button></form></article>{% else %}<p class="empty">No applications yet.</p>{% endfor %}
+</section>
+
+<section class="tab-page" id="interviews">
+  <div class="section-heading"><h2>Interview schedule</h2></div>
+  <div class="table-wrap"><table><thead><tr><th>Student</th><th>Company / role</th><th>Date</th><th>Time</th><th>Type</th><th>Status</th></tr></thead><tbody>
+  {% for i in interviews %}<tr><td>{{ i.name }}</td><td>{{ i.company or 'Not set' }} · {{ i.role or '' }}</td><td>{{ i.interview_date }}</td><td>{{ i.interview_time }}</td><td>{{ i.interview_type }}</td><td>{{ i.status }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <details class="add-panel"><summary>+ Schedule interview</summary><form method="post" action="/admin/interview" class="panel form-grid">
+    <input type="hidden" name="csrf" value="{{csrf}}">
+    <label>Student<select name="user_id" required>{% for s in students %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
+    <label>Job role<select name="job_id"><option value="">Not linked</option>{% for j in jobs %}<option value="{{ j.id }}">{{ j.company }} - {{ j.role }}</option>{% endfor %}</select></label>
+    <label>Date<input type="date" name="interview_date" required></label><label>Time<input type="time" name="interview_time" required></label>
+    <label>Type<select name="interview_type"><option>Technical</option><option>HR</option><option>Aptitude</option><option>Final Round</option></select></label>
+    <label>Status<select name="status"><option>Scheduled</option><option>Completed</option><option>Cancelled</option></select></label>
+    <button class="primary">Schedule</button>
+  </form></details>
+</section>
+
+<script>
+document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{document.querySelectorAll('.tab,.tab-page').forEach(x=>x.classList.remove('active'));tab.classList.add('active');document.querySelector('#'+tab.dataset.tab).classList.add('active')});
+const bind=(id,selector)=>{const q=document.querySelector(id);if(q)q.oninput=()=>document.querySelectorAll(selector).forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q.value.toLowerCase()))};
+bind('#student-search','.student-row');bind('#company-search','.company-card');bind('#job-search','.job-row');
+</script>
+{% endblock %}

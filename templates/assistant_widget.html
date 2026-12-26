@@ -1,0 +1,36 @@
+<div class="pa-widget" id="pa-widget">
+  <button class="pa-launch" id="pa-launch" type="button" aria-controls="pa-panel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 3v-3H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <span>AI Assistant</span><i class="pa-live" aria-hidden="true"></i>
+  </button>
+  <section class="pa-panel" id="pa-panel" aria-label="Placement AI assistant" hidden>
+    <header class="pa-header">
+      <div class="pa-avatar" aria-hidden="true">AI</div>
+      <div><strong>Placement Assistant</strong><small>Placement guidance · English &amp; Tamil</small></div>
+      <button class="pa-close" type="button" id="pa-close" aria-label="Close assistant">×</button>
+    </header>
+    <div class="pa-tools">
+      <label for="pa-language">Language</label>
+      <select id="pa-language"><option value="auto">Auto detect</option><option value="en">English</option><option value="ta">தமிழ்</option></select>
+      <button class="pa-mic" id="pa-mic" type="button" aria-label="Start voice input" title="Start voice input">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M6 11a6 6 0 0 0 12 0m-6 6v4m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Mic</span>
+      </button>
+    </div>
+    <div class="pa-voice-tools">
+      <label for="pa-auto-voice"><input id="pa-auto-voice" type="checkbox"> Speak replies</label>
+      <label class="pa-online-label"><input id="pa-online-tamil" type="checkbox"> Online Tamil voice</label>
+      <button id="pa-stop-voice" class="pa-voice-button" type="button" hidden>Stop voice</button>
+    </div>
+    <button id="pa-test-tamil" class="pa-voice-button pa-test-voice" type="button" hidden>Test Tamil voice</button>
+    <audio id="pa-online-player" controls hidden></audio>
+    <p id="pa-status" class="pa-status" role="status" aria-live="polite">Type a question or use the microphone.</p>
+    <div id="pa-messages" class="pa-messages" role="log" aria-live="polite">
+      <div class="pa-bubble pa-bot">Vanakkam! Ask me about placement eligibility, applications or interviews.</div>
+    </div>
+    <form id="pa-form" class="pa-form">
+      <input id="pa-input" placeholder="Ask a placement question…" maxlength="500" autocomplete="off" aria-label="Your question" required>
+      <button id="pa-send" type="submit">Send</button>
+    </form>
+  </section>
+</div>

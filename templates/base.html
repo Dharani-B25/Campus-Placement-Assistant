@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>Campus Placement Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='polish.css') }}?v=6">
+  <script>
+  // Include the session token for same-origin API writes.
+  const originalFetch=window.fetch.bind(window);
+  window.fetch=(input,options={})=>{
+    const url=new URL(typeof input==='string'?input:input.url,location.href);
+    if(url.origin===location.origin){
+      const headers=new Headers(options.headers||{});
+      headers.set('X-CSRF-Token',document.querySelector('meta[name="csrf-token"]').content);
+      options={...options,headers};
+    }
+    return originalFetch(input,options);
+  };
+  </script>
+</head>
+<body>
+{% if user %}
+<button class="mobile-menu" aria-controls="site-sidebar" aria-expanded="false">☰ Menu</button>
+<aside class="sidebar" id="site-sidebar">
+  <a class="brand" href="{{ url_for('admin') if user.admin else url_for('dashboard') }}">
+    <span class="brand-mark">CP</span><span>Placement<br>Assistant</span>
+  </a>
+  <nav aria-label="Workspace navigation">
+    <span class="nav-caption">{{ 'PLACEMENT OFFICE' if user.admin else 'STUDENT WORKSPACE' }}</span>
+    <a href="{{ url_for('admin') if user.admin else url_for('dashboard') }}" class="{{ 'active' if request.endpoint in ['admin','dashboard'] }}">Overview</a>
+    {% if user.admin %}
+    {% for key,label in [('analytics','Placement analytics'),('officer','Officer assistant'),('office-notifications','Announcements')] %}
+    <a href="{{ url_for('workspace.page',section=key) }}" class="{{ 'active' if request.endpoint=='workspace.page' and request.view_args.get('section')==key }}">{{ label }}</a>
+    {% endfor %}
+    {% else %}
+    {% for key,label in [('recommendations','Job recommendations'),('resume','Resume studio'),('skills','Skill gap'),('learning','Learning roadmap'),('coding','Coding lab'),('voice','Voice practice'),('notifications','Notifications')] %}
+    <a href="{{ url_for('workspace.page',section=key) }}" class="{{ 'active' if request.endpoint=='workspace.page' and request.view_args.get('section')==key }}">{{ label }}{% if key=='notifications' %}<span id="unread-badge" class="unread-badge" hidden></span>{% endif %}</a>
+    {% endfor %}
+    <a href="/preparation" class="{{ 'active' if request.endpoint=='preparation' }}">Preparation</a>
+    <a href="/readiness" class="{{ 'active' if request.endpoint=='readiness' }}">Readiness</a>
+    {% endif %}
+  </nav>
+  <div class="side-user"><strong>{{ user.name }}</strong>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Log out</button></form>
+  </div>
+</aside>
+{% endif %}
+<main class="{% if user %}with-sidebar{% endif %}">
+  {% for m in get_flashed_messages() %}<p class="toast" role="status">{{ m }}</p>{% endfor %}
+  {% block body %}{% endblock %}
+</main>
+<script>
+document.querySelector('.mobile-menu')?.addEventListener('click',e=>{
+  const open=document.body.classList.toggle('menu-open');
+  e.currentTarget.setAttribute('aria-expanded',String(open));
+});
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const n=+el.dataset.count;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=n;return}
+  let start;
+  const step=t=>{start??=t;const p=Math.min((t-start)/500,1);el.textContent=Math.round(n*p);if(p<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+});
+const badge=document.querySelector('#unread-badge');
+if(badge){
+  const refreshBadge=()=>fetch('/api/workspace/unread').then(r=>r.ok?r.json():null).then(d=>{
+    if(d){badge.textContent=d.count;badge.hidden=!d.count}
+  }).catch(()=>{});
+  refreshBadge();
+  setInterval(()=>{if(!document.hidden)refreshBadge()},60000);
+}
+</script>
+{% if user %}
+{% include "assistant_widget.html" %}
+<script src="{{ url_for('static',filename='assistant.js') }}?v=7" defer></script>
+{% endif %}
+<script src="{{ url_for('static',filename='motion.js') }}?v=2" defer></script>
+</body>
+</html>

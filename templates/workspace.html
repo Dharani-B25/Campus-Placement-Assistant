@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="workspace-heading">
+  <div><span class="eyebrow">Placement workspace</span><h1>{{ {
+  'recommendations':'Job recommendations','resume':'Resume studio','skills':'Skill gap analyzer',
+  'learning':'Learning roadmap','coding':'Coding lab','voice':'Voice practice',
+  'notifications':'Notifications','analytics':'Placement analytics','officer':'Officer assistant','office-notifications':'Placement announcements'
+  }[section] }}</h1><p class="muted">Your connected placement tools and insights.</p></div>
+  <span class="workspace-pill">● Live workspace</span>
+</div>
+<div id="workspace" data-section="{{ section }}" aria-live="polite"><div class="loading-state">Loading workspace…</div></div>
+<p id="workspace-error" class="error-message" role="alert" hidden></p>
+<script src="{{ url_for('static',filename='workspace.js') }}?v=3" defer></script>
+{% endblock %}

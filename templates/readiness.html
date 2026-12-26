@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% block body %}
+<div class="page-heading"><div><span class="eyebrow">Career intelligence</span><h1>Placement readiness</h1></div><button id="reassess" class="primary">Reassess readiness</button></div>
+{% set latest=scores|first %}
+<div class="readiness-grid">
+  <section class="panel score-card">
+    <span class="eyebrow">Overall score</span>
+    <div class="score-ring" id="score-ring" style="--score:{{ latest.overall_score if latest and latest.overall_score is not none else 0 }}"><strong id="overall-score">{{ latest.overall_score|round(1) if latest and latest.overall_score is not none else 'Pending' }}</strong><small>/100</small></div>
+    <h2 id="readiness-level">{{ readiness_level(latest.overall_score) if latest else 'Insufficient data' }}</h2>
+  </section>
+  <section class="panel"><h2>Component scores</h2><canvas id="skill-chart"></canvas></section>
+  <section class="panel">
+    <h2>Score history</h2>
+    {% if scores|length>1 %}<canvas id="history-chart"></canvas>{% else %}<p class="empty">Complete another assessment to compare progress.</p>{% endif %}
+  </section>
+</div>
+
+<section>
+  <h2>Company readiness</h2>
+  <div class="card-grid">
+  {% for j in jobs %}
+  <article class="panel company-ready">
+    <h3>{{ j.company }} · {{ j.role }}</h3>
+    {% if eligible(user,j) %}
+      <span class="tag success">Academically eligible</span>
+    {% else %}<span class="tag no">Academically not eligible</span>{% endif %}
+    {% set missing=missing_skills(user,j) %}
+    <p><strong>Skill gaps:</strong> {{ missing|join(', ') if missing else 'No listed skill gap identified' }}</p>
+  </article>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="roadmap-section">
+  <h2>Personalized roadmap</h2>
+  {% set ns=namespace(current=0) %}
+  {% for road in roadmaps %}
+  <article class="panel roadmap-week"><h3>{{ road.title }}</h3><ul>
+  {% for p in progress if p.roadmap_id==road.id %}
+  <li><label><input type="checkbox" class="progress-task" data-id="{{p.id}}" {{'checked' if p.completed}}>{{ p.task }}</label></li>
+  {% endfor %}
+  </ul></article>
+  {% else %}<p class="empty">Run a readiness assessment to generate your four-week roadmap.</p>{% endfor %}
+</section>
+
+<script>
+const latest={{ (latest|tojson) if latest else 'null' }};
+const components=latest?{
+  'Academic':latest.academic_score,'Technical':latest.technical_score,'Aptitude':latest.aptitude_score,
+  'Communication':latest.communication_score,'Resume':latest.resume_score,'Mock interview':latest.interview_score
+}:{};
+const names=Object.keys(components),values=names.map(k=>components[k]??0);
+if(window.Chart)new Chart(document.querySelector('#skill-chart'),{type:'radar',data:{labels:names,datasets:[{label:'Score',data:values,backgroundColor:'#2b4acb22',borderColor:'#2b4acb',pointBackgroundColor:'#12a37f'}]},options:{scales:{r:{min:0,max:100}},plugins:{legend:{display:false}}}});
+{% if scores|length>1 %}
+const history={{ scores|map(attribute='overall_score')|list|reverse|list|tojson }};
+new Chart(document.querySelector('#history-chart'),{type:'line',data:{labels:history.map((_,i)=>'Assessment '+(i+1)),datasets:[{label:'Readiness',data:history,borderColor:'#12a37f',backgroundColor:'#12a37f22',tension:.3,fill:true}]},options:{scales:{y:{min:0,max:100}},plugins:{legend:{display:false}}}});
+{% endif %}
+document.querySelector('#reassess').onclick=async()=>{const r=await fetch('/api/readiness/assess',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.reload()};
+document.querySelectorAll('.progress-task').forEach(input=>input.onchange=async()=>{await fetch('/api/progress/'+input.dataset.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({completed:input.checked})})});
+</script>
+{% endblock %}
