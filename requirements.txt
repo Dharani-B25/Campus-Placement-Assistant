@@ -5,3 +5,4 @@ PyMySQL>=1.1,<2
 cryptography>=42
 
 edge-tts>=7.4,<8
+streamlit>=1.40,<2
